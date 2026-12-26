@@ -84,6 +84,12 @@ something to score.
 
 ---
 
+## Run the notebook
+
+Open `tb_detection_model.ipynb` in Google Colab, mount Drive, point `dataset_dir` at the extracted
+dataset (`Normal/` and `Tuberculosis/` folders), and run the cells in order. It preprocesses to 224×224,
+trains for 20 epochs, prints the classification report and confusion matrix, and saves `Model1.h5`.
+
 ## Run the demo locally
 
 Static site, no build step:
