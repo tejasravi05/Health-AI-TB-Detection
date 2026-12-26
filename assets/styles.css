@@ -312,13 +312,12 @@ button.ghost:hover { color: var(--text); border-color: #2a3846; }
 
 .verdict-note { margin: 0 0 16px; font-size: 13.5px; color: var(--muted); }
 
-.gauge { margin: 6px 0 18px; }
+.gauge { margin: 24px 0 18px; }
 .gauge-track {
   position: relative;
   height: 10px;
   border-radius: 999px;
   background: #17202b;
-  overflow: hidden;
 }
 .gauge-fill {
   height: 100%;
