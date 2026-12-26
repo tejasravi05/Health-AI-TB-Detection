@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TB Screening Demo — CNN chest X-ray classifier</title>
+<meta name="description" content="A research demo that classifies a chest X-ray as tuberculosis-positive or normal using a convolutional neural network running entirely in your browser.">
+<link rel="stylesheet" href="assets/styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0d12'/%3E%3Cpath d='M8 20h4l2-6 3 10 2.5-8 1.5 4h4' stroke='%2338bdf8' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="28" height="28"><rect width="32" height="32" rx="8" fill="#0a0d12" stroke="#1e2631"/><path d="M8 20h4l2-6 3 10 2.5-8 1.5 4h4" stroke="#38bdf8" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <span class="brand-text">
+        <strong>Health AI</strong>
+        <span>Tuberculosis detection</span>
+      </span>
+    </div>
+    <span class="pill">Research demo</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <p class="eyebrow">Convolutional neural network · binary classifier</p>
+    <h1>Upload a chest X-ray, get a tuberculosis probability.</h1>
+    <p class="lede">
+      A CNN trained on the public TB Chest Radiography Database scores the image in your browser.
+      No upload, no server: the model runs on your device.
+    </p>
+  </section>
+
+  <section class="workspace" aria-label="Classifier">
+    <div class="panel upload-panel">
+      <div class="panel-head">
+        <h2>Image</h2>
+        <span class="hint" id="modelStatus">Loading model…</span>
+      </div>
+
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Choose a chest X-ray image">
+        <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <p class="dz-title">Drop an X-ray here</p>
+        <p class="dz-sub">or <span class="link">browse files</span> · PNG, JPG, WEBP · up to 12 MB</p>
+        <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp,image/bmp" hidden>
+      </div>
+
+      <div class="samples">
+        <span class="samples-label">No X-ray handy?</span>
+        <button class="chip" data-sample="assets/sample-normal.png" data-label="Normal sample">Normal sample</button>
+        <button class="chip" data-sample="assets/sample-tb.png" data-label="TB sample">TB sample</button>
+      </div>
+
+      <div id="previewWrap" class="preview-wrap" hidden>
+        <div class="preview-frame">
+          <img id="preview" alt="Selected chest X-ray">
+          <div class="scanline" aria-hidden="true"></div>
+        </div>
+        <div class="preview-meta">
+          <p id="fileName" class="file-name"></p>
+          <p id="fileMeta" class="file-meta"></p>
+        </div>
+        <button id="analyzeBtn" class="primary" disabled>Analyse image</button>
+        <button id="clearBtn" class="ghost">Clear</button>
+      </div>
+
+      <p id="formError" class="form-error" role="alert" hidden></p>
+    </div>
+
+    <div class="panel result-panel">
+      <div class="panel-head">
+        <h2>Result</h2>
+        <span class="hint" id="resultHint">Waiting for an image</span>
+      </div>
+
+      <div id="resultIdle" class="result-state">
+        <div class="idle-glyph" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="56" height="56"><rect x="6" y="6" width="52" height="52" rx="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 5"/><path d="M20 40h6l3-11 4 18 3-13 2 6h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <p>Pick an image and run the analysis. The model returns one number: the probability the X-ray shows tuberculosis.</p>
+      </div>
+
+      <div id="resultLoading" class="result-state" hidden>
+        <div class="spinner" aria-hidden="true"></div>
+        <p>Running the network…</p>
+      </div>
+
+      <div id="resultError" class="result-state" hidden>
+        <p class="error-title">The model could not score that image.</p>
+        <p id="resultErrorDetail" class="error-detail"></p>
+        <button id="retryBtn" class="ghost">Try again</button>
+      </div>
+
+      <div id="resultData" class="result-data" hidden aria-live="polite">
+        <p class="verdict-label">Prediction</p>
+        <p id="verdict" class="verdict">—</p>
+        <p id="verdictNote" class="verdict-note"></p>
+
+        <div class="gauge">
+          <div class="gauge-track">
+            <div id="gaugeFill" class="gauge-fill"></div>
+            <div class="gauge-threshold" aria-hidden="true"><span>0.50</span></div>
+          </div>
+          <div class="gauge-scale"><span>Normal</span><span>Tuberculosis</span></div>
+        </div>
+
+        <dl class="readout">
+          <div><dt>TB probability</dt><dd id="prob">—</dd></div>
+          <div><dt>Model confidence</dt><dd id="conf">—</dd></div>
+          <div><dt>Decision threshold</dt><dd>0.50</dd></div>
+          <div><dt>Input</dt><dd id="inputMeta">128 × 128</dd></div>
+        </dl>
+        <p class="readout-note">
+          Confidence is how far the score sits from the 0.50 decision line, not a measure of diagnostic certainty.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card methodology">
+    <h2>What this model is, and how well it actually does</h2>
+    <p class="section-lede">
+      One CNN, trained from scratch on chest X-rays. The numbers below are measured, not claimed.
+    </p>
+
+    <div class="stats" id="statGrid">
+      <div class="stat"><span class="stat-label">Notebook accuracy</span><strong id="statNotebookAcc">—</strong><span class="stat-sub" id="statNotebookSub">original training run</span></div>
+      <div class="stat"><span class="stat-label">This model's accuracy</span><strong id="statDeployedAcc">—</strong><span class="stat-sub" id="statDeployedSub">its own held-out split</span></div>
+      <div class="stat"><span class="stat-label">TB recall</span><strong id="statRecall">—</strong><span class="stat-sub" id="statRecallSub">sensitivity at 0.50</span></div>
+      <div class="stat"><span class="stat-label">Parameters</span><strong id="statParams">—</strong><span class="stat-sub" id="statParamsSub">int8 weights, in-browser</span></div>
+    </div>
+
+    <div class="method-grid">
+      <div>
+        <h3>Architecture</h3>
+        <p>
+          Four convolutional blocks (32 → 64 → 128 → 128 filters, L2 regularised), each followed by max pooling,
+          then dropout 0.5, a 512-unit dense layer and a single sigmoid output. Trained with Adam and binary
+          cross-entropy. The notebook trains at 224 × 224; the artifact served here was retrained at 128 × 128
+          so it could be trained and shipped as a small CPU-friendly file.
+        </p>
+        <h3>Dataset</h3>
+        <p>
+          TB Chest Radiography Database (public): 700 tuberculosis and 3,500 normal chest X-rays.
+          Training here used 700 of each, split 80/20 into 1,120 train and 280 held-out images.
+        </p>
+      </div>
+      <div>
+        <h3>Measured performance</h3>
+        <table class="cm" id="cmTable">
+          <caption>Confusion matrix, held-out 280 images</caption>
+          <thead><tr><th></th><th>Predicted normal</th><th>Predicted TB</th></tr></thead>
+          <tbody>
+            <tr><th>Actually normal</th><td id="cmTN">—</td><td id="cmFP">—</td></tr>
+            <tr><th>Actually TB</th><td id="cmFN">—</td><td id="cmTP">—</td></tr>
+          </tbody>
+        </table>
+        <ul class="metric-list">
+          <li><span>Normal — precision</span><b id="mNormPrec">—</b></li>
+          <li><span>Normal — recall</span><b id="mNormRec">—</b></li>
+          <li><span>TB — precision</span><b id="mTbPrec">—</b></li>
+          <li><span>TB — recall</span><b id="mTbRec">—</b></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="disclaimer">
+      <strong>Research demo, not a diagnostic tool.</strong>
+      <p>
+        This model was trained on a single public dataset and evaluated on a random split of that same data.
+        That overstates how it would perform on images from another hospital, another scanner or another population.
+        It has not been reviewed or approved by any medical body, and its output must never be used to make a
+        health decision. A negative score does not rule out tuberculosis.
+      </p>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <p>
+      Built on <a href="https://github.com/tejasravi05/Health-AI-TB-Detection">github.com/tejasravi05/Health-AI-TB-Detection</a> ·
+      model runs locally via ONNX Runtime Web · no image leaves the browser
+    </p>
+  </footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

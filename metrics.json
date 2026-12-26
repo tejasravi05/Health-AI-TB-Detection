@@ -1,0 +1,34 @@
+{
+ "notebook": {
+  "accuracy": 0.9643,
+  "n": 280,
+  "tb_recall": 0.99,
+  "tb_precision": 0.95,
+  "normal_recall": 0.94,
+  "normal_precision": 0.99,
+  "cm": {
+   "tn": 132,
+   "fp": 8,
+   "fn": 2,
+   "tp": 138
+  }
+ },
+ "deployed": {
+  "accuracy": 0.9535714285714286,
+  "n": 280,
+  "tb_recall": 0.9642857142857143,
+  "tb_precision": 0.9440559440559441,
+  "normal_recall": 0.9428571428571428,
+  "normal_precision": 0.9635036496350365,
+  "cm": {
+   "tn": 132,
+   "fp": 8,
+   "fn": 5,
+   "tp": 135
+  }
+ },
+ "params": 2601153,
+ "size_mb": 3.2,
+ "input": 128,
+ "threshold": 0.5
+}
